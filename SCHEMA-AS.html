@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu Interactif d'Anatomie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            background: #f8f9fa;
+            border-bottom: 3px solid #dee2e6;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            border: none;
+            background: #e9ecef;
+            color: #495057;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .game-area {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.5s;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .schema-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .schema-wrapper {
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .schema-wrapper img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .drop-zones {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            pointer-events: none;
+        }
+
+        .drop-zone {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: rgba(102, 126, 234, 0.3);
+            border: 3px dashed #667eea;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #667eea;
+            cursor: pointer;
+        }
+
+        .drop-zone:hover {
+            background: rgba(102, 126, 234, 0.5);
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .drop-zone.filled {
+            background: #28a745;
+            border-color: #28a745;
+            color: white;
+            border-radius: 8px;
+            width: auto;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .drop-zone.correct {
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.3); }
+        }
+
+        .labels-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .labels-panel h3 {
+            margin-bottom: 15px;
+            color: #495057;
+            font-size: 18px;
+        }
+
+        .labels-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .draggable-label {
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            cursor: grab;
+            font-size: 13px;
+            font-weight: 600;
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+
+        .draggable-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .draggable-label:active {
+            cursor: grabbing;
+        }
+
+        .draggable-label.used {
+            opacity: 0.3;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .score-display {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .instructions {
+            background: #e7f3ff;
+            border-left: 5px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 968px) {
+            .schema-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏥 Jeu Interactif d'Anatomie</h1>
+            <p>Glissez-déposez les étiquettes sur les bonnes zones du schéma</p>
+        </header>
+
+        <div class="tabs" id="tabs"></div>
+        <div id="gameContent"></div>
+    </div>
+
+    <script>
+        // Configuration des systèmes anatomiques
+        const systems = {
+            oeil: {
+                name: "Œil",
+                image: "oeil.png",
+                labels: ["Cornée", "Pupille", "Iris", "Humeur aqueuse", "Vitré", "Cristallin", "Nerf optique", "Rétine"],
+                zones: [
+                    {id: "cornee", x: 45, y: 35},
+                    {id: "pupille", x: 50, y: 50},
+                    {id: "iris", x: 50, y: 50},
+                    {id: "humeur_aqueuse", x: 48, y: 42},
+                    {id: "vitre", x: 55, y: 55},
+                    {id: "cristallin", x: 52, y: 52},
+                    {id: "nerf_optique", x: 70, y: 50},
+                    {id: "retine", x: 60, y: 45}
+                ]
+            },
+            peau: {
+                name: "Peau",
+                image: "peau.png",
+                labels: ["Pore", "Papille du derme", "Épiderme", "Derme", "Hypoderme", "Glande sébacée", "Graisse sous-cutanée", "Vaisseaux sanguins", "Artère", "Veine", "Poil", "Couche cornée", "Muscle horripilateur", "Muscle", "Glande sudoripare"],
+                zones: [
+                    {id: "pore", x: 50, y: 5},
+                    {id: "papille", x: 50, y: 35},
+                    {id: "epiderme", x: 50, y: 15},
+                    {id: "derme", x: 50, y: 40},
+                    {id: "hypoderme", x: 50, y: 75},
+                    {id: "glande_sebacee", x: 35, y: 30},
+                    {id: "graisse", x: 50, y: 85},
+                    {id: "vaisseaux", x: 60, y: 50},
+                    {id: "artere", x: 65, y: 55},
+                    {id: "veine", x: 55, y: 55},
+                    {id: "poil", x: 50, y: 10},
+                    {id: "couche_cornee", x: 50, y: 8},
+                    {id: "muscle_horripilateur", x: 40, y: 35},
+                    {id: "muscle", x: 50, y: 70},
+                    {id: "glande_sudoripare", x: 30, y: 50}
+                ]
+            },
+            respiratoire: {
+                name: "Système Respiratoire",
+                image: "respiratoire.png",
+                labels: ["Fosses nasales", "Pharynx", "Larynx", "Trachée", "Plèvre", "Bronches", "Bronchioles", "Lobules", "Alvéoles", "Diaphragme", "Cœur", "Poumon", "Côtes et muscles", "Thymus"],
+                zones: [
+                    {id: "fosses_nasales", x: 50, y: 8},
+                    {id: "pharynx", x: 50, y: 18},
+                    {id: "larynx", x: 50, y: 25},
+                    {id: "trachee", x: 50, y: 35},
+                    {id: "plevre", x: 65, y: 45},
+                    {id: "bronches", x: 50, y: 42},
+                    {id: "bronchioles", x: 55, y: 50},
+                    {id: "lobules", x: 60, y: 55},
+                    {id: "alveoles", x: 65, y: 60},
+                    {id: "diaphragme", x: 50, y: 75},
+                    {id: "coeur", x: 45, y: 50},
+                    {id: "poumon", x: 60, y: 50},
+                    {id: "cotes", x: 35, y: 45},
+                    {id: "thymus", x: 50, y: 30}
+                ]
+            },
+            coeur: {
+                name: "Cœur",
+                image: "coeur.png",
+                labels: ["Aorte", "Artère pulmonaire", "Veine pulmonaire", "Oreillette gauche", "Valve aortique", "Valve mitrale", "Ventricule gauche", "Septum", "Ventricule droit", "Veine cave inférieur", "Valve tricuspide", "Oreillette droite", "Valve pulmonaire", "Veines pulmonaires", "Artère pulmonaire droite", "Valve cave supérieure"],
+                zones: [
+                    {id: "aorte", x: 50, y: 20},
+                    {id: "artere_pulmonaire", x: 45, y: 25},
+                    {id: "veine_pulmonaire", x: 35, y: 40},
+                    {id: "oreillette_gauche", x: 40, y: 35},
+                    {id: "valve_aortique", x: 50, y: 35},
+                    {id: "valve_mitrale", x: 42, y: 45},
+                    {id: "ventricule_gauche", x: 40, y: 60},
+                    {id: "septum", x: 50, y: 50},
+                    {id: "ventricule_droit", x: 60, y: 60},
+                    {id: "veine_cave_inf", x: 55, y: 75},
+                    {id: "valve_tricuspide", x: 58, y: 45},
+                    {id: "oreillette_droite", x: 60, y: 35},
+                    {id: "valve_pulmonaire", x: 48, y: 30},
+                    {id: "veines_pulmonaires", x: 30, y: 40},
+                    {id: "artere_pulmonaire_droite", x: 55, y: 28},
+                    {id: "valve_cave_superieure", x: 55, y: 25}
+                ]
+            },
+            cycle_respiration: {
+                name: "Cycle Respiration",
+                image: "cycle_respiration.png",
+                labels: ["Petite circulation", "Grande circulation"],
+                zones: [
+                    {id: "petite_circulation", x: 45, y: 40},
+                    {id: "grande_circulation", x: 55, y: 60}
+                ]
+            },
+            digestif: {
+                name: "Système Digestif",
+                image: "digestif.png",
+                labels: ["Cavité buccale", "Glandes salivaires", "Œsophage", "Pancréas", "Vésicule biliaire", "Estomac", "Gros intestin", "Intestin grêle"],
+                zones: [
+                    {id: "cavite_buccale", x: 50, y: 8},
+                    {id: "glandes_salivaires", x: 35, y: 15},
+                    {id: "oesophage", x: 50, y: 25},
+                    {id: "pancreas", x: 45, y: 50},
+                    {id: "vesicule_biliaire", x: 40, y: 45},
+                    {id: "estomac", x: 45, y: 38},
+                    {id: "gros_intestin", x: 50, y: 60},
+                    {id: "intestin_grele", x: 50, y: 55}
+                ]
+            },
+            urinaire: {
+                name: "Système Urinaire",
+                image: "urinaire.png",
+                labels: ["Surrénale", "Foie", "Rein droit", "Uretère", "Vessie", "Rein gauche", "Urètre"],
+                zones: [
+                    {id: "surrenale", x: 40, y: 30},
+                    {id: "foie", x: 35, y: 35},
+                    {id: "rein_droit", x: 40, y: 40},
+                    {id: "uretere", x: 42, y: 55},
+                    {id: "vessie", x: 50, y: 70},
+                    {id: "rein_gauche", x: 60, y: 40},
+                    {id: "uretre", x: 50, y: 80}
+                ]
+            },
+            reproducteur_feminin: {
+                name: "Reproducteur Féminin",
+                image: "reproducteur_feminin.png",
+                labels: ["Trompe de Fallope", "Pavillon des trompes", "Ovaires", "Cavité utérine", "Endomètre", "Myomètre", "Col de l'utérus", "Vagin", "Vulve"],
+                zones: [
+                    {id: "trompe_fallope", x: 50, y: 30},
+                    {id: "pavillon", x: 35, y: 28},
+                    {id: "ovaires", x: 30, y: 35},
+                    {id: "cavite_uterine", x: 50, y: 45},
+                    {id: "endometre", x: 50, y: 48},
+                    {id: "myometre", x: 50, y: 52},
+                    {id: "col_uterus", x: 50, y: 60},
+                    {id: "vagin", x: 50, y: 70},
+                    {id: "vulve", x: 50, y: 80}
+                ]
+            },
+            reproducteur_masculin: {
+                name: "Reproducteur Masculin",
+                image: "reproducteur_masculin.png",
+                labels: ["Canal déférent", "Pubis", "Corps caverneux", "Corps spongieux", "Verge", "Urètre", "Testicule", "Vessie", "Prostate"],
+                zones: [
+                    {id: "canal_deferent", x: 45, y: 40},
+                    {id: "pubis", x: 50, y: 35},
+                    {id: "corps_caverneux", x: 60, y: 60},
+                    {id: "corps_spongieux", x: 60, y: 68},
+                    {id: "verge", x: 70, y: 65},
+                    {id: "uretre", x: 62, y: 65},
+                    {id: "testicule", x: 55, y: 80},
+                    {id: "vessie", x: 50, y: 30},
+                    {id: "prostate", x: 50, y: 50}
+                ]
+            }
+        };
+
+        let currentSystem = null;
+        let placedLabels = {};
+        let score = 0;
+
+        // Initialisation
+        function init() {
+            createTabs();
+            createGameAreas();
+            switchTab('oeil');
+        }
+
+        function createTabs() {
+            const tabsContainer = document.getElementById('tabs');
+            Object.keys(systems).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'tab-btn';
+                btn.dataset.system = key;
+                btn.textContent = systems[key].name;
+                btn.onclick = () => switchTab(key);
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function createGameAreas() {
+            const content = document.getElementById('gameContent');
+            Object.keys(systems).forEach(key => {
+                const system = systems[key];
+                const gameArea = document.createElement('div');
+                gameArea.className = 'game-area';
+                gameArea.id = `game-${key}`;
+                
+                gameArea.innerHTML = `
+                    <div class="instructions">
+                        <h3>📋 Instructions</h3>
+                        <p>Glissez les étiquettes de la liste vers les zones numérotées sur le schéma. Chaque bonne réponse vous rapporte des points !</p>
+                    </div>
+                    
+                    <div class="schema-container">
+                        <div class="schema-wrapper">
+                            <img src="${system.image}" alt="${system.name}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22600%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%23999%22%3EImage: ${system.image}%3C/text%3E%3C/svg%3E'">
+                            <div class="drop-zones" id="zones-${key}"></div>
+                        </div>
+                        
+                        <div class="labels-panel">
+                            <h3>🏷️ Étiquettes à placer</h3>
+                            <div class="labels-container" id="labels-${key}"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="btn btn-warning" onclick="resetSystem('${key}')">🔄 Réinitialiser</button>
+                        <button class="btn btn-success" onclick="checkAnswers('${key}')">✓ Vérifier</button>
+                    </div>
+                    
+                    <div class="score-display" id="score-${key}">
+                        Score: 0 / ${system.labels.length}
+                    </div>
+                `;
+                
+                content.appendChild(gameArea);
+                createDropZones(key);
+                createLabels(key);
+            });
+        }
+
+        function createDropZones(systemKey) {
+            const container = document.getElementById(`zones-${systemKey}`);
+            systems[systemKey].zones.forEach((zone, index) => {
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone';
+                dropZone.id = `zone-${systemKey}-${zone.id}`;
+                dropZone.style.left = `${zone.x}%`;
+                dropZone.style.top = `${zone.y}%`;
+                dropZone.textContent = index + 1;
+                dropZone.dataset.correctLabel = zone.id;
+                
+                dropZone.ondragover = (e) => {
+                    e.preventDefault();
+                    dropZone.style.background = 'rgba(102, 126, 234, 0.6)';
+                };
+                
+                dropZone.ondragleave = () => {
+                    if (!dropZone.classList.contains('filled')) {
+                        dropZone.style.background = 'rgba(102, 126, 234, 0.3)';
+                    }
+                };
+                
+                dropZone.ondrop = (e) => handleDrop(e, systemKey, zone.id);
+                
+                container.appendChild(dropZone);
+            });
+        }
+
+        function createLabels(systemKey) {
+            const container = document.getElementById(`labels-${systemKey}`);
+            const labels = [...systems[systemKey].labels].sort(() => Math.random() - 0.5);
+            
+            labels.forEach(label => {
+                const labelEl = document.createElement('div');
+                labelEl.className = 'draggable-label';
+                labelEl.id = `label-${systemKey}-${label.replace(/\s+/g, '_')}`;
+                labelEl.textContent = label;
+                labelEl.draggable = true;
+                labelEl.dataset.label = label;
+                
+                labelEl.ondragstart = (e) => {
+                    e.dataTransfer.setData('text/plain', label);
+                    e.dataTransfer.setData('label-id', labelEl.id);
+                };
+                
+                container.appendChild(labelEl);
+            });
+        }
+
+        function handleDrop(e, systemKey, zoneId) {
+            e.preventDefault();
+            const label = e.dataTransfer.getData('text/plain');
+            const labelId = e.dataTransfer.getData('label-id');
+            const dropZone = document.getElementById(`zone-${systemKey}-${zoneId}`);
+            
+            if (placedLabels[systemKey] && placedLabels[systemKey][zoneId]) {
+                const oldLabelId = `label-${systemKey}-${placedLabels[systemKey][zoneId].replace(/\s+/g, '_')}`;
+                const oldLabel = document.getElementById(oldLabelId);
+                if (oldLabel) oldLabel.classList.remove('used');
+            }
+            
+            dropZone.textContent = label;
+            dropZone.classList.add('filled');
+            dropZone.style.background = '#28a745';
+            dropZone.style.borderColor = '#28a745';
+            dropZone.style.color = 'white';
+            
+            const labelEl = document.getElementById(labelId);
+            if (labelEl) labelEl.classList.add('used');
+            
+            if (!placedLabels[systemKey]) placedLabels[systemKey] = {};
+            placedLabels[systemKey][zoneId] = label;
+            
+            updateScore(systemKey);
+        }
+
+        function checkAnswers(systemKey) {
+            const system = systems[systemKey];
+            let correct = 0;
+            
+            system.zones.forEach(zone => {
+                const dropZone = document.getElementById(`zone-${systemKey}-${zone.id}`);
+                const placedLabel = placedLabels[systemKey] && placedLabels[systemKey][zone.id];
+                
+                if (placedLabel) {
+                    const labelKey = placedLabel.replace(/\s+/g, '_');
+                    const zoneKey = zone.id.replace(/_/g, ' ');
+                    
+                    if (placedLabel.toLowerCase() === zoneKey.toLowerCase() || 
+                        labelKey === zone.id) {
+                        correct++;
+                        dropZone.classList.add('correct');
+                        setTimeout(() => dropZone.classList.remove('correct'), 500);
+                    }
+                }
+            });
+            
+            const percentage = Math.round((correct / system.labels.length) * 100);
+            let message = `Score: ${correct} / ${system.labels.length} (${percentage}%)`;
+            
+            if (percentage === 100) {
+                message += ' 🎉 Excellent !';
+            } else if (percentage >= 70) {
+                message += ' 👍 Très bien !';
+            } else if (percentage >= 50) {
+                message += ' 💪 Continuez comme ça !';
+            } else {
+                message += ' 📚 Encore un effort !';
+            }
+            
+            document.getElementById(`score-${systemKey}`).textContent = message;
+        }
+
+        function updateScore(systemKey) {
+            const system = systems[systemKey];
+            let count = 0;
+            
+            if (placedLabels[systemKey]) {
+                count = Object.keys(placedLabels[systemKey]).length;
+            }
+            
+            document.getElementById(`score-${systemKey}`).textContent = 
+                `Placés: ${count} / ${system.labels.length}`;
+        }
+
+        function resetSystem(systemKey) {
+            const system = systems[systemKey];
+            
+            system.zones.forEach(zone => {
+                const dropZone = document.getElementById(`zone-${systemKey}-${zone.id}`);
+                const index = system.zones.indexOf(zone) + 1;
+                dropZone.textContent = index;
+                dropZone.classList.remove('filled', 'correct');
+                dropZone.style.background = 'rgba(102, 126, 234, 0.3)';
+                dropZone.style.borderColor = '#667eea';
+                dropZone.style.color = '#667eea';
+            });
+            
+            const labels = document.querySelectorAll(`#labels-${systemKey} .draggable-label`);
+            labels.forEach(label => label.classList.remove('used'));
+            
+            placedLabels[systemKey] = {};
+            document.getElementById(`score-${systemKey}`).textContent = 
+                `Score: 0 / ${system.labels.length}`;
+        }
+
+        function switchTab(systemKey) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.system === systemKey) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            document.querySelectorAll('.game-area').forEach(area => {
+                area.classList.remove('active');
+            });
+            
+            document.getElementById(`game-${systemKey}`).classList.add('active');
+            currentSystem = systemKey;
+        }
+
+        // Démarrage
+        window.onload = init;
+    </script>
+</body>
+</html>
